@@ -13,8 +13,8 @@ name: Docs freshness
 #      (Catches partial cross-file edits.)
 #   3. The agreed pin is >= the latest *stable* release on Maven Central
 #      (per `sort -V`). Equal = caught up. Ahead = release in flight (e.g.,
-#      this PR is the bump itself, or Central staging hasn't been released
-#      yet). Behind = stale; fail. "Stable" means we filter pre-releases
+#      this PR is the bump itself, or Central hasn't finished publishing
+#      it yet). Behind = stale; fail. "Stable" means we filter pre-releases
 #      (anything containing `-`, like `0.1.3-beta1`) out of the `<versions>`
 #      list before picking the max. Maven's `<release>` field can point to
 #      a pre-release — using it directly would permanently fail this check

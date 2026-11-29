@@ -269,7 +269,7 @@ jobs:
 
           - [ ] Confirm \`${VER}\` is what was tagged (\`git show v${VER}\`).
           - [ ] Confirm the CHANGELOG entries now under \`[${VER}]\` are accurate (they were inherited from \`[Unreleased]\` as of the bump time).
-          - [ ] Sonatype Central Portal — click **Release** if you haven't already (separate from this PR; the artifact has to be public for the new pin to actually resolve for consumers).
+          - [ ] Confirm \`${VER}\` resolves on Maven Central (\`publish.yml\` releases it; the new pin only works for consumers once Central has published it).
 
           ## CI note
 

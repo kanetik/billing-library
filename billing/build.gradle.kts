@@ -135,11 +135,9 @@ mavenPublishing {
 
     // Upload to Sonatype Central Portal. Plugin 0.34.0 dropped the
     // `SonatypeHost` enum since Central Portal is the only supported target —
-    // OSSRH was retired in 2024. The single-arg form takes `automaticRelease`;
-    // we leave it default (false) for v0.1.0.x so a human still clicks
-    // "Release" in the Portal UI as a final sanity check before the artifact
-    // goes public. Flip to `publishToMavenCentral(automaticRelease = true)`
-    // once the pipeline is trusted.
+    // OSSRH was retired in 2024. `automaticRelease` stays false so a local
+    // `publishToMavenCentral` stops at a deployment you can inspect or drop;
+    // CI runs `publishAndReleaseToMavenCentral`, which releases it.
     publishToMavenCentral()
 
     // Sign all publications iff signing.keyId / signing.password are present in

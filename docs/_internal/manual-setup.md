@@ -2,7 +2,7 @@
 
 This is the one-time setup that gets `com.kanetik.billing:billing` onto Maven Central. None of it can be automated by Claude Code or the build itself — it requires Sonatype account access, DNS records on `kanetik.com`, GPG key generation, and GitHub repository secrets.
 
-After all these steps are done, day-to-day publishing is automated: push a tag like `v0.1.0`, the `publish.yml` workflow uploads to Sonatype Central Portal staging, and you click **Release** in the Portal UI to make it public.
+After all these steps are done, day-to-day publishing is automated: push a tag like `v0.1.0`, and the `publish.yml` workflow uploads it to the Sonatype Central Portal and releases it.
 
 ---
 
@@ -338,22 +338,9 @@ Once you're confident the library works in a real consumer (section 6) and the p
    git tag v0.1.0
    git push origin v0.1.0
    ```
-4. The `publish.yml` workflow runs automatically, uploads to staging.
-5. Click **Publish** in the Portal UI (the v0.x manual-gate policy — switch to `publishAndReleaseToMavenCentral` once the pipeline is trusted).
+4. The `publish.yml` workflow runs automatically: it uploads the deployment and releases it (`publishAndReleaseToMavenCentral`). A released version is permanent, so a mistaken tag burns that version number.
 
 For betas: tag as `v0.1.0-beta1`, `v0.1.0-beta2`, etc. The workflow strips the leading `v` and passes the suffix through unchanged. Consumers opt into betas by exact-version match (`implementation("com.kanetik.billing:billing:0.1.0-beta1")`).
-
----
-
-## 8. Future: switching to auto-release
-
-After v0.1.0 ships and the pipeline is trusted, change `billing/build.gradle.kts`:
-
-```kotlin
-publishToMavenCentral(automaticRelease = true)
-```
-
-…or replace the `publishToMavenCentral` task with `publishAndReleaseToMavenCentral` in `.github/workflows/publish.yml`. Either flips the workflow from "upload to staging" to "upload + release in one step" — no manual Portal click needed.
 
 ---
 

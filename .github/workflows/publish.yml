@@ -4,10 +4,9 @@ name: Publish to Maven Central
 #   v0.1.0       -> publishes 0.1.0 (GA)
 #   v0.1.0-beta1 -> publishes 0.1.0-beta1 (pre-release; same coordinate, suffix preserved)
 #
-# Both go to the same staging repository on Sonatype Central Portal.
-# A human must click "Release" in the Portal UI to actually promote the
-# artifact to public — `publishToMavenCentral` only uploads to staging.
-# (Switch to `publishAndReleaseToMavenCentral` once the pipeline is trusted.)
+# `publishAndReleaseToMavenCentral` uploads the deployment to the Sonatype
+# Central Portal and releases it, so the tag is the whole release: no click in
+# the Portal. A released version is permanent, so tag only what should ship.
 #
 # Required GitHub Actions secrets — set these once at repo level before tagging:
 #   MAVEN_CENTRAL_USERNAME      Sonatype Central Portal user-token username
@@ -26,7 +25,7 @@ permissions:
 
 jobs:
   publish:
-    name: Publish artifact to Maven Central staging
+    name: Publish and release to Maven Central
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -60,7 +59,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Publish to Maven Central staging
+      - name: Publish and release to Maven Central
         # Vanniktech's plugin reads ORG_GRADLE_PROJECT_* env vars as Gradle
         # project properties — that's why every secret has the prefix.
         # `signingInMemoryKey` carries the ASCII-armored private key so we never
@@ -71,7 +70,7 @@ jobs:
           ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
           ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_PASSWORD }}
         run: |
-          ./gradlew :billing:publishToMavenCentral \
+          ./gradlew :billing:publishAndReleaseToMavenCentral \
             -PVERSION_NAME="${{ steps.version.outputs.version }}" \
             --no-configuration-cache \
             --stacktrace
