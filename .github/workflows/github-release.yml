@@ -6,14 +6,14 @@ name: GitHub Release
 # tag as the title; duplicating `## [X.Y.Z] - <date>` in the body would
 # be redundant).
 #
-# Runs in parallel with `publish.yml` (Maven Central staging upload) and
+# Runs in parallel with `publish.yml` (Maven Central publish and release) and
 # `post-release-doc-bump.yml` (install pin + CHANGELOG sync). There is no
 # ordering requirement — this workflow only depends on the tag existing
 # and CHANGELOG.md being committed at the tagged commit.
 #
 # Maven Central caveat: a successful run here only means a GitHub Release
-# page exists. The Maven coordinate may not resolve for ~30 min after the
-# human clicks "Release" in the Sonatype Central Portal — consumers who
+# page exists. The Maven coordinate may not resolve for ~30 min after
+# `publish.yml` releases it on the Sonatype Central Portal — consumers who
 # pin to the new version immediately after seeing the GH Release will hit
 # a resolution error until Central propagates. Acceptable in practice;
 # the alternative (gating GH Release on Central propagation) would need
