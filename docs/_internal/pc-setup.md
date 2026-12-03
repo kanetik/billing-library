@@ -43,7 +43,7 @@ None of these are in git. Keep a copy of each in a password manager.
 | `mavenCentralUsername`, `mavenCentralPassword` | `~/.gradle/gradle.properties`, and the `MAVEN_CENTRAL_USERNAME` / `MAVEN_CENTRAL_PASSWORD` Actions secrets | Central Portal (central.sonatype.com) → Account → Generate User Token. A new token replaces the old one, so update both places |
 | `signing.keyId` | `~/.gradle/gradle.properties` | The last 8 characters of the key's long id: `gpg --list-secret-keys --keyid-format=long` |
 | `signing.password` | `~/.gradle/gradle.properties`, and the `SIGNING_PASSWORD` Actions secret | The key's passphrase, from the password manager. It cannot be reset |
-| `signing.secretKeyRingFile` | `~/.gradle/gradle.properties` | A path, not a secret: `~/.gnupg/secring.gpg` from step 5 |
+| `signing.secretKeyRingFile` | `~/.gradle/gradle.properties` | A path, not a secret: the `C:/Users/<you>/.gnupg/secring.gpg` form from step 6, for the file step 5 wrote |
 | The private key | `~/.gnupg/`, and the `SIGNING_KEY` Actions secret (`gpg --armor --export-secret-keys <LONG_KEYID>`) | Restore the password-manager backup. A key lost with no backup is replaced, not recovered: `manual-setup.md` section 2 makes a new one, publishes it to `keyserver.ubuntu.com`, and updates `SIGNING_KEY` and `signing.*`. A compromised key is revoked with the revocation certificate `gpg` wrote to `~/.gnupg/openpgp-revocs.d/`; keep a copy of that file with the key backup |
 
 Central accepts a version signed by any key a keyserver serves, so a replacement key needs no Portal change.
