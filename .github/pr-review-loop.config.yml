@@ -1,0 +1,5 @@
+# Overrides for the pr-review-loop skill; see its reference/configuration.md.
+# Opt this repo in to the review-depth check: decide per PR between no review, one
+# skeptic pass and the full loop, using TypeSafe's Jev model (sends the PR's title,
+# description and diff to TypeSafe).
+auto_review_depth: true
