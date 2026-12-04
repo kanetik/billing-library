@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Pre-commit hook: keep AI reviewer instruction mirrors in sync with AGENTS.md.
+# Materializes the staged version of AGENTS.md (`:AGENTS.md`) to a tempfile and
+# delegates to scripts/sync-agent-instructions.sh so partial-stage workflows
+# (`git add -p`) produce mirrors matching what's actually being committed.
+# Enable in a new clone: git config core.hooksPath .githooks
+set -euo pipefail
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+cd "$REPO_ROOT"
+
+MIRRORS=(.github/copilot-instructions.md .gemini/styleguide.md)
+
+staged=$(git diff --cached --name-only)
+
+mirror_staged=""
+for m in "${MIRRORS[@]}"; do
+  if echo "$staged" | grep -qxF "$m"; then
+    mirror_staged+="$m"$'\n'
+  fi
+done
+mirror_staged="${mirror_staged%$'\n'}"
+
+agents_staged=""
+echo "$staged" | grep -qxF "AGENTS.md" && agents_staged="AGENTS.md"
+
+if [ -z "$mirror_staged" ] && [ -z "$agents_staged" ]; then
+  exit 0
+fi
+
+if [ -n "$mirror_staged" ] && [ -z "$agents_staged" ]; then
+  echo "ERROR: mirror file(s) staged without AGENTS.md." >&2
+  echo "AGENTS.md is the canonical source — edit it instead, then commit." >&2
+  echo "Staged mirrors:" >&2
+  echo "$mirror_staged" | sed 's/^/  /' >&2
+  exit 1
+fi
+
+if ! git cat-file -e :AGENTS.md 2>/dev/null; then
+  # AGENTS.md is staged for deletion (or rename out of this path).
+  # Skip sync so the deletion commit isn't blocked by a cryptic `git show` error.
+  # Mirror deletions in the same commit are the user's responsibility — the
+  # hook intentionally doesn't auto-delete them.
+  exit 0
+fi
+
+tmpfile=$(mktemp -t agents.XXXXXX)
+trap 'rm -f "$tmpfile"' EXIT
+git show :AGENTS.md > "$tmpfile"
+
+bash scripts/sync-agent-instructions.sh "$tmpfile"
+git add "${MIRRORS[@]}"
