@@ -30,7 +30,7 @@ These are load-bearing decisions in this codebase, worth flagging when violated,
 - **Hypothetical edge cases without a realistic trigger** — see the edge-cases section below.
 - **Idiomatic-style nudges on otherwise-correct code** — `for` → `forEach`, ternary preferences, `apply` vs `also`, etc. Suggest only when the alternative materially improves readability or expresses an intent the existing form misses.
 - **Test-code pedantry** — magic-number extraction in tests where the literal *is* the test's intent; precision warnings on test literals (e.g., `BigDecimal(Double)` on a fixed `100.00` boundary); constant-vs-literal preferences in test setups.
-- **Portability speculation on single-environment code** — BSD vs GNU shell utilities, cross-platform path concerns, etc., on dev-only tooling for a known single-OS contributor base. Apply the plausibility floor: who actually runs this, and on what?
+- **Portability speculation beyond the two environments in use** — the git hooks and local scripts run under Git Bash on Windows and under macOS bash with BSD utilities, so a GNU-only flag or a Windows-only path in them is worth flagging; workflow steps run only on the `ubuntu-latest` runners. Concerns about other shells or platforms are speculation. Apply the plausibility floor: who actually runs this, and on what?
 
 ## Edge cases
 
