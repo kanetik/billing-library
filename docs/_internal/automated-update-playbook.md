@@ -1,8 +1,8 @@
 # Automated PBL update playbook
 
-This playbook is invoked by a **Claude.ai Routine** on a daily schedule. The Routine fires the prompt in section 12 below; that prompt reads this doc and acts on it.
+This playbook is invoked by a scheduled task on the Windows PC, weekly. The task fires the prompt in section 12 below; that prompt reads this doc and acts on it.
 
-**Audience:** the agent firing on the Routine, plus the human maintainer who reviews the PRs (and occasionally the issues) it opens.
+**Audience:** the agent the scheduled task starts, plus the human maintainer who reviews the PRs (and occasionally the issues) it opens.
 
 **Purpose:** detect new stable PBL releases, categorize them as safe or risky, fix anything the bump breaks in the wrapper, and open a high-quality PR against the correct branch for human review. The agent never auto-merges, never tags, never pushes to `main` directly.
 
@@ -52,7 +52,7 @@ A draft PR is **not** acceptable as a way to ship work with failing tests or a b
 
 ### Trigger
 
-The Claude.ai Routine fires the prompt in section 12 daily.
+The scheduled task fires the prompt in section 12 weekly.
 
 ### Steps
 
@@ -80,7 +80,7 @@ The Claude.ai Routine fires the prompt in section 12 daily.
 
 ## 3. Check for existing open PR
 
-Before branching, editing, or running any verification, look for an open PR that already targets this bump. The Routine fires daily — without this step, every day a still-open bump PR remains unmerged would spawn a duplicate.
+Before branching, editing, or running any verification, look for an open PR that already targets this bump. The task fires every week — without this step, every run while a bump PR remains unmerged would spawn a duplicate.
 
 ### Lookup
 
@@ -128,7 +128,7 @@ A match is any open PR whose head branch starts with `bump/pbl-`. Identify the t
 
 1. Decide whether to update in place or re-route:
    - Old PR was Path A and the delta from `<OLD_TARGET>` → `<NEW_TARGET>` adds only safe items → **update in place**.
-   - Old PR was Path A but the additional versions in scope add risky items → categorization flips. Open a fresh PR on `next` per section 6. On the old Path A PR, post a comment (only if a `Superseded by #` comment isn't already there — keep this idempotent across daily Routine runs): `Superseded by #<NEW_PR>. The newer versions in scope require public-API changes; work moved to next. This PR can be closed.` Leave the old PR open for the maintainer to close. **This is the single explicit exception to §10's "no duplicate bump PRs" rule** — see §10.
+   - Old PR was Path A but the additional versions in scope add risky items → categorization flips. Open a fresh PR on `next` per section 6. On the old Path A PR, post a comment (only if a `Superseded by #` comment isn't already there — keep this idempotent across scheduled runs): `Superseded by #<NEW_PR>. The newer versions in scope require public-API changes; work moved to next. This PR can be closed.` Leave the old PR open for the maintainer to close. **This is the single explicit exception to §10's "no duplicate bump PRs" rule** — see §10.
    - Old PR was Path B → keep it on `next`; update in place.
 2. Updating in place:
    - Pull the branch locally and rebase its base (`main` or `next`) into it so it's current.
@@ -140,7 +140,7 @@ A match is any open PR whose head branch starts with `bump/pbl-`. Identify the t
    - Post a PR comment: `Refreshed: target bumped <OLD_TARGET> → <NEW_TARGET>; added <N> additional release-notes items to scope; verification re-run.`
 3. Send the IFTTT notification (section 11) noting the refresh: `Kanetik PBL update PR refreshed <OLD_TARGET> -> <NEW_TARGET>: <PR_URL>`.
 
-**Multiple open PRs match** (the common case is the Path A → Path B supersession above, but otherwise rare): treat the most recently updated one as authoritative. On each other matching PR, post a comment pointing at the authoritative PR (`Superseded by #<NUM>; this PR can be closed.`) — but skip the comment if such a comment from the agent is already present, so daily Routine runs don't pile up duplicate supersede comments. Do not auto-close — let the maintainer.
+**Multiple open PRs match** (the common case is the Path A → Path B supersession above, but otherwise rare): treat the most recently updated one as authoritative. On each other matching PR, post a comment pointing at the authoritative PR (`Superseded by #<NUM>; this PR can be closed.`) — but skip the comment if such a comment from the agent is already present, so scheduled runs don't pile up duplicate supersede comments. Do not auto-close — let the maintainer.
 
 ### What "as good as possible" means here
 
@@ -276,7 +276,7 @@ If anything fails: do **not** open a PR. Go to section 7 (Test failure handling)
 - **Base branch:** `main`
 - **Body:**
   ```
-  Automated bump by daily PBL update Routine.
+  Automated bump by the weekly PBL update check (PC scheduled task).
 
   ## Version delta
   Pinned: <OLD>
@@ -365,7 +365,7 @@ Same as Path A: `./gradlew :billing:test :sample:assembleDebug :billing:lint`. I
 - **Base branch:** `next`
 - **Body:**
   ```
-  Automated bump by daily PBL update Routine. Routed to `next` because the
+  Automated bump by the weekly PBL update check (PC scheduled task). Routed to `next` because the
   release contains changes that warrant maintainer review before merging
   to `main`.
 
@@ -510,7 +510,7 @@ The agent creates `next` if needed (first-time event); the agent never deletes b
 - No tag creation
 - No deps bumped other than `playBillingKtx`
 - **No PR (draft or otherwise) with a failing build or failing tests.** Fix first; if you can't fix in 3 attempts, open an issue instead.
-- **No duplicate bump PRs.** If an open `bump/pbl-*` PR exists, audit it (same target) or refresh it (stale target) per section 3 — never open a second one. **Single explicit exception:** when a stale-target refresh's new scope flips categorization Path A → Path B (section 3), the agent opens a fresh PR on `next` and leaves the old Path A PR open with a one-time `Superseded by #<NEW_PR>` comment for the maintainer to close. Subsequent daily runs must not repost that comment.
+- **No duplicate bump PRs.** If an open `bump/pbl-*` PR exists, audit it (same target) or refresh it (stale target) per section 3 — never open a second one. **Single explicit exception:** when a stale-target refresh's new scope flips categorization Path A → Path B (section 3), the agent opens a fresh PR on `next` and leaves the old Path A PR open with a one-time `Superseded by #<NEW_PR>` comment for the maintainer to close. Later runs must not repost that comment.
 - **Read both release notes AND the migration guide** for every version in scope. Migration guide is required reading when a major boundary is crossed.
 - **No auto-including net-new PBL features.** Open a feature-proposal issue and @-mention @kanetik (per section 4). Zero-ambiguity exception (Path B only): trivial overloads of methods the wrapper already wraps may be included in the bump PR, called out under "Net-new PBL surface included for parity." On Path A the exception is unavailable — even trivial overloads either go to an issue or flip the bump to Path B.
 - Public API changes allowed only on `next`, never on `main`. If a Path A fix needs public API changes, re-route to Path B.
@@ -528,15 +528,15 @@ After opening any PR or issue, the agent notifies the maintainer's Android devic
 See [`ifttt-setup.md`](ifttt-setup.md) for the full step-by-step (applet creation, Webhooks trigger event name, Notifications action, phone-side test). At a glance:
 
 - **Applet name:** `Kanetik PBL Update Notification` (case-sensitive — the playbook looks up by this exact name)
-- **Trigger:** Webhooks → "Receive a web request with a JSON payload" → event name `kanetik_pbl_update`
+- **Trigger:** Webhooks → "Receive a web request" (the plain trigger, not the JSON-payload one, which has no `Value1`) → event name `kanetik_pbl_update`
 - **Action:** Notifications → "Send a notification from the IFTTT app" → message `{{Value1}}`
 
 The applet accepts a single text parameter via `{{Value1}}` — the playbook hands it the PR/issue URL plus a one-line categorization summary.
 
 ### Agent steps
 
-1. Use `mcp__claude_ai_IFTTT__my_applets` to find an applet whose name matches `Kanetik PBL Update Notification` (or the name in the setup section above; if the applet is renamed, update both this playbook and the setup section).
-2. If found: use `mcp__claude_ai_IFTTT__run_action` (or the equivalent) to fire the applet with text content:
+1. Use the IFTTT connector's `my_applets` tool (its prefix depends on how the connector is installed) to find an applet whose name matches `Kanetik PBL Update Notification` (or the name in the setup section above; if the applet is renamed, update both this playbook and the setup section).
+2. If found: use the same connector's `run_action` tool to fire the applet with text content:
    - For a PR: `Kanetik PBL update <OLD> -> <NEW> needs review: <PR_URL> [Path A | Path B-beta]`
    - For a target-version refresh (existing PR updated because a newer PBL stable is out, per section 3 — **not** audit fixes or rebase-only refreshes, which don't notify): `Kanetik PBL update PR refreshed <OLD_TARGET> -> <NEW_TARGET>: <PR_URL>`
    - For a feature-proposal issue (per section 4): `Kanetik PBL <VERSION> feature proposal needs decision: <ISSUE_URL>` — fire one per feature-proposal issue
@@ -549,107 +549,55 @@ If IFTTT integration isn't available in the agent's runtime, GitHub's built-in P
 
 ---
 
-## 12. The Routine prompt
+## 12. The scheduled task prompt
 
-Paste this into the Claude.ai Routine that runs daily. The prompt is fully self-contained — a fresh agent with no prior context can execute it.
+The check runs on the Windows PC as a Claude desktop app scheduled task, `pbl-update-check`, Mondays at 18:00 local time. It moved off the Claude.ai cloud Routine because the cloud environment could not run the Gradle verification. The task's prompt is stored outside git, in `~/.claude/scheduled-tasks/pbl-update-check/SKILL.md`; this block is its source. To recreate the task, add a scheduled task in the Claude desktop app with this prompt. Its paths assume the checkout at `C:/Users/jkane/Projects/billing-library`; on a PC where the checkout is elsewhere, replace every occurrence before saving the task.
 
 ```
-Daily PBL update check for github.com/kanetik/billing-library.
+PBL update check for github.com/kanetik/billing-library, run locally on the Windows PC.
 
-You are invoked by a Claude.ai Routine on a daily schedule. Your job is to
-keep the library's Play Billing Library pin in sync with Google's latest
-stable release, while protecting consumers from breaking changes.
+Your job is to keep the library's Play Billing Library pin in sync with Google's latest stable release, while protecting consumers from breaking changes.
+
+Environment: Windows PC. Use the Bash tool (Git Bash). Use absolute forward-slash paths (C:/Users/jkane/...), give every git command `-C <path>` and every gh command `--repo kanetik/billing-library`. Do not chain `cd` and do not use `$(...)` command substitution; split such steps into separate calls.
 
 1. Fetch PBL's latest stable version:
-   curl -fsSL https://dl.google.com/android/maven2/com/android/billingclient/billing-ktx/maven-metadata.xml \
-     | grep -oE '<version>[^<]+</version>' | sed -E 's|</?version>||g' \
-     | grep -vE '(alpha|beta|rc|dev|RC|preview|SNAPSHOT|M[0-9]+)' | tail -1
+   curl -fsSL https://dl.google.com/android/maven2/com/android/billingclient/billing-ktx/maven-metadata.xml | grep -oE '<version>[^<]+</version>' | sed -E 's|</?version>||g' | grep -vE '(alpha|beta|rc|dev|RC|preview|SNAPSHOT|M[0-9]+)' | tail -1
 
 2. Fetch the wrapper's current pin:
-   curl -fsSL https://raw.githubusercontent.com/kanetik/billing-library/main/gradle/libs.versions.toml \
-     | grep '^playBillingKtx' | grep -oE '"[^"]+"' | tr -d '"'
+   curl -fsSL https://raw.githubusercontent.com/kanetik/billing-library/main/gradle/libs.versions.toml | grep '^playBillingKtx' | grep -oE '"[^"]+"' | tr -d '"'
 
-3. If the two versions are equal: EXIT SILENTLY. No output, no log, no PR,
-   no issue, no notification. Done.
+3. If the two versions are equal: EXIT SILENTLY. No PR, no issue, no notification. Done.
 
-4. If the wrapper is behind: clone the repo, then read the playbook at
-   docs/_internal/automated-update-playbook.md and follow it end-to-end. The playbook
-   covers:
-   - **Checking for an already-open bump PR (section 3)** — if one exists,
-     either audit/improve it in place (same target version) or refresh it
-     to the new latest (stale target version). Never open a duplicate.
-     Use `git push --force-with-lease` after any rebase (not `--force`).
-   - **Reading BOTH the release notes AND the migration guide** for every
-     version in scope (section 4). Migration guide is at
-     https://developer.android.com/google/play/billing/migrate-<MAJOR>
-     and is required reading when a major boundary is crossed.
-   - Categorizing the release as safe vs risky
-   - **Net-new PBL features get a feature-proposal issue, NOT inclusion in
-     the bump PR (section 4).** Open one issue per feature, label it
-     `question`, @-mention @kanetik, and leave the design call to the
-     maintainer. Trivial overloads of already-wrapped methods are the
-     only exception — and that exception is Path B only, because any
-     new function in `com.kanetik.billing.*` is a public-API change.
-   - Branching (main vs next, creating next if needed)
-   - Editing libs.versions.toml + CHANGELOG.md
-   - Running :billing:test, :sample:assembleDebug, :billing:lint
-   - **Fixing failures rather than shipping a broken PR** (section 7)
-   - Re-categorizing if the fix requires public-API changes
-   - Opening a PR with templated title/body, OR opening a GitHub issue if
-     the fix can't be completed in 3 attempts
-   - Notifying the maintainer via IFTTT (section 11) — one ping per PR
-     (new, or target-version refresh; audit fixes and rebase-only
-     refreshes don't re-ping), one per feature-proposal issue, one
-     per intervention issue
-   - When to open as draft (ambiguity only — never as a workaround for
-     failing tests)
+4. If the wrapper is behind:
+   a. Use the Read tool on C:/Users/jkane/Projects/billing-library/CLAUDE.md and then C:/Users/jkane/Projects/billing-library/AGENTS.md (a guard refuses work in the repo until both are read).
+   b. `git -C C:/Users/jkane/Projects/billing-library fetch origin`, then read the playbook from origin/main: `git -C C:/Users/jkane/Projects/billing-library show origin/main:docs/_internal/automated-update-playbook.md`. Follow it end-to-end (existing-PR check in section 3, release notes AND migration guide in section 4, Path A/B, verification, failure handling, CHANGELOG, IFTTT notification in section 11).
+   c. Never edit the main checkout. Make a locked worktree for the branch the playbook picks:
+      git -C C:/Users/jkane/Projects/billing-library worktree add --lock --reason "pbl-update-check" C:/Users/jkane/Projects/billing-library/.claude/worktrees/<branch> -b <branch> <base, e.g. origin/main or origin/next>
+      (for an existing bump PR, check out its branch into the worktree instead of -b). Run every git, file edit and Gradle command the playbook gives against the worktree (`git -C <worktree>`, files under `<worktree>/`, `-p <worktree>`), never in the main checkout. Where the playbook creates `next` from `main` (section 6) and `origin/next` does not exist yet, create it on the remote before making the worktree: `git -C C:/Users/jkane/Projects/billing-library push origin origin/main:refs/heads/next` (a push of a ref only, which leaves the main checkout's files and branch alone), then `git -C C:/Users/jkane/Projects/billing-library fetch origin` and base the worktree on `origin/next`. Copy C:/Users/jkane/Projects/billing-library/local.properties into the worktree before building. Run Gradle with `-p <worktree>` (C:/Users/jkane/Projects/billing-library/.claude/worktrees/<branch>/gradlew.bat or gradlew).
+   d. Commit as the automation identity without changing any git config: `git -C <worktree> -c user.name=kanetik-automation -c user.email=kanetik-automation@users.noreply.github.com commit ...`.
+   e. Notify via the IFTTT connector as playbook section 11 describes. If IFTTT is unavailable, GitHub's own notifications are the fallback.
+   f. When done (PR or issue opened, or nothing to do), unlock and remove the worktree: `git -C C:/Users/jkane/Projects/billing-library worktree unlock <worktree>` then `git -C C:/Users/jkane/Projects/billing-library worktree remove <worktree>`. Leave the branch.
 
-Constraints — the playbook spells these out, but to be explicit:
-- No push to main, no merge, no tag, no other dep bumps.
-- No duplicate bump PRs. If a `bump/pbl-*` PR is already open, follow
-  section 3: audit it (same target version) or refresh the existing
-  branch to the new latest (stale target version). Never open a second
-  PR for the same bump. Single documented exception (section 3 / §10):
-  when a stale-target refresh's new scope flips categorization Path A
-  → Path B, open a fresh PR on `next` and leave the old Path A PR
-  open with a one-time, idempotent `Superseded by #<NEW_PR>` comment
-  for the maintainer to close.
-- No auto-including net-new PBL features in the bump PR. Open a
-  `[feat proposal]` GitHub issue per feature, labeled `question`,
-  @-mention @kanetik, and let the maintainer decide whether/how to
-  expose it. Only exception (Path B only): trivial overloads of
-  methods the wrapper already wraps. On Path A the exception does
-  not apply — flip to Path B or open an issue.
-- No PR (draft or otherwise) with a failing build or failing tests.
-  Fix the underlying issue. After 3 fix attempts that don't work, open
-  a GitHub issue instead and notify via IFTTT.
-- Public API changes are allowed on `next` (Path B) but never on `main`
-  (Path A). If a Path A fix turns out to need public-API changes, the
-  categorization flips and the work moves to `next`.
-- When fixing test failures, default assumption is the wrapper code is
-  wrong, not the test. Investigation order: PBL behavior change ->
-  wrapper internal code -> test.
-
-Auth: gh CLI authenticated to kanetik/billing-library with PR-create and
-issue-create permission.
-Repo identity: configure git user.name + user.email to a bot/automation
-identity (e.g., "kanetik-automation" / a no-reply email) so the commit
-author is distinguishable from human commits.
-IFTTT: section 11 of the playbook describes the applet-name lookup
-mechanism. If the applet doesn't exist or IFTTT fails, fall back to
-GitHub's built-in email notification (which fires automatically).
+Constraints, as the playbook spells out:
+- No push to main, no merge, no tag, no other dependency bumps.
+- No duplicate bump PRs; follow playbook section 3 (the only exception is the Path A -> Path B supersession it documents).
+- Net-new PBL features get a `[feat proposal]` issue labelled `question` that @-mentions @kanetik, not inclusion in the bump PR (trivial overloads of already-wrapped methods are allowed on Path B only).
+- No PR, draft or otherwise, with a failing build or failing tests. Fix the cause; after 3 failed fix attempts open a GitHub issue instead and notify.
+- Public API changes are allowed on `next` (Path B), never on `main` (Path A). If a Path A fix needs one, re-categorize to Path B.
+- When fixing test failures, assume the wrapper is wrong before the test. Order: PBL behaviour change -> wrapper internals -> test.
+- This repo is public: never write a key, secret, key id or account id into it.
 ```
 
 ---
 
 ## 13. Manual-run mode (for testing the playbook)
 
-To dry-run the playbook locally without waiting for the Routine:
+To dry-run the playbook locally without waiting for the scheduled task:
 
 1. Pretend the wrapper is on an older version. Either:
    - Temporarily edit `libs.versions.toml` to a known-old PBL pin, OR
    - Run against a fork / branch where the pin is older.
-2. Run the same steps the Routine does manually (shell commands above).
+2. Run the same steps the scheduled task does manually (shell commands above).
 3. Verify the agent opens the right PR against the right branch with the right body.
 4. Verify the IFTTT notification fires.
 5. Close the PR; revert any local edits.
@@ -660,6 +608,6 @@ Run this at least once after major edits to this playbook to make sure it still 
 
 ## 14. Maintenance of the playbook itself
 
-If you change this playbook (rules, templates, branch strategy, IFTTT setup, terminology), update **both** the rules sections AND the Routine prompt block in section 12. The Routine prompt is the entry point; if it diverges from the rules, the agent's behavior diverges.
+If you change this playbook (rules, templates, branch strategy, IFTTT setup, terminology), update **both** the rules sections AND the prompt block in section 12, then copy that block into the scheduled task. The prompt is the entry point; if it diverges from the rules, the agent's behavior diverges.
 
 When in doubt: the agent always defers to the maintainer. Open a draft PR with the rationale (for ambiguity) or an issue (for failures it can't fix), and let the human decide.
