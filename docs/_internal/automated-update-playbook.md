@@ -18,6 +18,7 @@ This playbook is invoked by a scheduled task on the Windows PC, weekly. The task
 - Fixes any code or test failures the bump introduces, on the appropriate branch
 - Opens or updates a PR against `main` (safe) or `next` (risky), with categorization rationale and a clear summary of what changed (and refreshes an existing open bump PR in place rather than opening a duplicate — see section 3)
 - Opens a separate `[feat proposal]` GitHub issue (labeled `question`) for each net-new PBL feature, @-mentioning the maintainer
+- Runs the `pr-review-loop` skill on every bump PR it opens or pushes to, and holds its notifications until the loop ends (section 11)
 - Notifies the maintainer via IFTTT (SMS to Android) when a new PR is opened, or when an existing PR's target version is bumped (a stale-target refresh per section 3 — audit fixes and rebase-only refreshes do **not** re-ping), plus one ping per feature-proposal issue and one per intervention issue
 
 ### What the agent never does
@@ -120,7 +121,8 @@ A match is any open PR whose head branch starts with `bump/pbl-`. Identify the t
    - Re-run verification (`:billing:test :sample:assembleDebug :billing:lint`). Only continue if it passes; if it fails, go to section 7.
    - Push with `git push --force-with-lease` (the rebase rewrote history, so a plain push will be rejected as non-fast-forward; `--force-with-lease` is preferred over `--force` because it refuses to clobber commits the agent hasn't seen).
    - Add a PR comment summarizing what changed and why, so the maintainer can see what shifted since their last look. No IFTTT — the maintainer was already pinged when the PR opened.
-   - **No-changes-needed but base has moved:** if the audit shows the PR is already correct but its base branch has moved since the last commit, refresh the branch (rebase + re-run verification + `git push --force-with-lease`) so the PR's CI reflects the current base. Post a brief PR comment noting the rebase. No IFTTT notification — the maintainer was already pinged when the PR opened.
+   - Run the review loop on the PR (section 11).
+   - **No-changes-needed but base has moved:** if the audit shows the PR is already correct but its base branch has moved since the last commit, refresh the branch (rebase + re-run verification + `git push --force-with-lease`) so the PR's CI reflects the current base. Post a brief PR comment noting the rebase, then run the review loop (section 11). No IFTTT notification — the maintainer was already pinged when the PR opened.
 4. Do not overrule the maintainer. If the maintainer has commented endorsing a specific categorization, public-API decision, or migration choice, leave it alone — only fix mechanical gaps (missing CHANGELOG bullet, failing verification, missing release-notes enumeration).
 5. If everything is already correct: exit silently. Do **not** re-notify; the maintainer was already pinged when the PR opened.
 
@@ -138,7 +140,7 @@ A match is any open PR whose head branch starts with `bump/pbl-`. Identify the t
    - Update the PR title to reflect the new `<NEW>` version. Update the body's Version delta, Migration guide (if a major boundary is now in scope), Categorization, Feature proposals deferred to follow-up issues (if any new ones were opened for the additional versions), and (for Path B) Risky items / Public API changes sections.
    - Force-push the updated branch with `git push --force-with-lease` (rebase rewrites history; `--force-with-lease` is preferred over `--force` because it refuses to clobber commits the agent hasn't seen).
    - Post a PR comment: `Refreshed: target bumped <OLD_TARGET> → <NEW_TARGET>; added <N> additional release-notes items to scope; verification re-run.`
-3. Send the IFTTT notification (section 11) noting the refresh: `Kanetik PBL update PR refreshed <OLD_TARGET> -> <NEW_TARGET>: <PR_URL>`.
+3. Run the review loop, then send the IFTTT notification (section 11) noting the refresh: `Kanetik PBL update PR refreshed <OLD_TARGET> -> <NEW_TARGET>: <PR_URL>`.
 
 **Multiple open PRs match** (the common case is the Path A → Path B supersession above, but otherwise rare): treat the most recently updated one as authoritative. On each other matching PR, post a comment pointing at the authoritative PR (`Superseded by #<NUM>; this PR can be closed.`) — but skip the comment if such a comment from the agent is already present, so scheduled runs don't pile up duplicate supersede comments. Do not auto-close — let the maintainer.
 
@@ -213,7 +215,7 @@ Default behavior, for every net-new PBL feature:
    ```
 3. Link every feature-proposal issue from the bump PR body under a "Feature proposals deferred to follow-up issues" section (templates in sections 5 and 6).
 4. Do **not** include the feature in the bump PR's diff.
-5. Fire one IFTTT notification per feature-proposal issue (section 11).
+5. Fire one IFTTT notification per feature-proposal issue (section 11), once the bump PR's review loop has ended.
 
 **Zero-ambiguity exception (rare — default is still to open an issue):** if the new PBL API is unambiguously the wrapper's job to expose with no design choice required — most commonly a new overload of a method the wrapper already wraps, where the new overload's wrapped signature follows mechanically from the existing one — the agent **may** include it in the bump PR. When it does:
 
@@ -316,7 +318,7 @@ If anything fails: do **not** open a PR. Go to section 7 (Test failure handling)
   4. Tag `v<NEXT_PATCH_VERSION>` and push to trigger the publish workflow.
   ```
 
-After opening the PR: send the IFTTT notification (section 11).
+After opening the PR: run the review loop, then send the IFTTT notification (section 11).
 
 ---
 
@@ -428,7 +430,7 @@ Same as Path A: `./gradlew :billing:test :sample:assembleDebug :billing:lint`. I
 
 If the PR has unresolved questions about API shape or migration choice, mark as **draft** and post the specific questions in the PR description.
 
-After opening the PR: send the IFTTT notification (section 11).
+After opening the PR: run the review loop, then send the IFTTT notification (section 11).
 
 ---
 
@@ -521,7 +523,13 @@ The agent creates `next` if needed (first-time event); the agent never deletes b
 
 ## 11. Notifications via IFTTT
 
-After opening any PR or issue, the agent notifies the maintainer's Android device via IFTTT.
+After opening any PR or issue, the agent notifies the maintainer's Android device via IFTTT, a PR only once its review loop has ended.
+
+### Review loop first
+
+When this run has opened a bump PR or pushed commits to one (a new PR, a target-version refresh, audit fixes, or a rebase-only refresh), run the `pr-review-loop` skill on it before any notification is sent: `/pr-review-loop <PR_URL> repo <worktree>`, from the worktree holding the PR's branch. Let it run until it ends: converged, paused for the maintainer's answer, cap reached, or another outcome it reports. Commits the loop makes follow this playbook like any other: the automation identity, verification passing before each push, and no public-API change on a Path A PR. If the loop ends any way but converged, post a PR comment naming what is still open.
+
+Only then send this run's notifications, the feature-proposal ones included, so the maintainer hears about an update once its PR has been through review. Add the loop's outcome to a PR or refresh message: ` - review loop: <outcome>`. An intervention issue (section 7) has no PR to review and notifies as soon as it is opened.
 
 ### Setup (one-time)
 
@@ -537,8 +545,8 @@ The applet accepts a single text parameter via `{{Value1}}` — the playbook han
 
 1. Use the IFTTT connector's `my_applets` tool (its prefix depends on how the connector is installed) to find an applet whose name matches `Kanetik PBL Update Notification` (or the name in the setup section above; if the applet is renamed, update both this playbook and the setup section).
 2. If found: use the same connector's `run_action` tool to fire the applet with text content:
-   - For a PR: `Kanetik PBL update <OLD> -> <NEW> needs review: <PR_URL> [Path A | Path B-beta]`
-   - For a target-version refresh (existing PR updated because a newer PBL stable is out, per section 3 — **not** audit fixes or rebase-only refreshes, which don't notify): `Kanetik PBL update PR refreshed <OLD_TARGET> -> <NEW_TARGET>: <PR_URL>`
+   - For a PR: `Kanetik PBL update <OLD> -> <NEW> needs review: <PR_URL> [Path A | Path B-beta] - review loop: <outcome>`
+   - For a target-version refresh (existing PR updated because a newer PBL stable is out, per section 3 — **not** audit fixes or rebase-only refreshes, which don't notify): `Kanetik PBL update PR refreshed <OLD_TARGET> -> <NEW_TARGET>: <PR_URL> - review loop: <outcome>`
    - For a feature-proposal issue (per section 4): `Kanetik PBL <VERSION> feature proposal needs decision: <ISSUE_URL>` — fire one per feature-proposal issue
    - For an intervention issue (3 fix attempts failed, per section 7): `Kanetik PBL update <OLD> -> <NEW> needs intervention: <ISSUE_URL>`
 3. If not found, or if the IFTTT call fails: log the failure in a comment on the PR or issue ("notification not sent — applet not found / IFTTT error: <details>") and proceed. The PR/issue itself is the primary deliverable; the SMS is a convenience.
@@ -570,13 +578,14 @@ Environment: Windows PC. Use the Bash tool (Git Bash). Use absolute forward-slas
 
 4. If the wrapper is behind:
    a. Use the Read tool on C:/Users/jkane/Projects/billing-library/CLAUDE.md and then C:/Users/jkane/Projects/billing-library/AGENTS.md (a guard refuses work in the repo until both are read).
-   b. `git -C C:/Users/jkane/Projects/billing-library fetch origin`, then read the playbook from origin/main: `git -C C:/Users/jkane/Projects/billing-library show origin/main:docs/_internal/automated-update-playbook.md`. Follow it end-to-end (existing-PR check in section 3, release notes AND migration guide in section 4, Path A/B, verification, failure handling, CHANGELOG, IFTTT notification in section 11).
+   b. `git -C C:/Users/jkane/Projects/billing-library fetch origin`, then read the playbook from origin/main: `git -C C:/Users/jkane/Projects/billing-library show origin/main:docs/_internal/automated-update-playbook.md`. Follow it end-to-end (existing-PR check in section 3, release notes AND migration guide in section 4, Path A/B, verification, failure handling, CHANGELOG, review loop and IFTTT notification in section 11).
    c. Never edit the main checkout. Make a locked worktree for the branch the playbook picks:
       git -C C:/Users/jkane/Projects/billing-library worktree add --lock --reason "pbl-update-check" C:/Users/jkane/Projects/billing-library/.claude/worktrees/<branch> -b <branch> <base, e.g. origin/main or origin/next>
       (for an existing bump PR, check out its branch into the worktree instead of -b). Run every git, file edit and Gradle command the playbook gives against the worktree (`git -C <worktree>`, files under `<worktree>/`, `-p <worktree>`), never in the main checkout. Where the playbook creates `next` from `main` (section 6) and `origin/next` does not exist yet, create it on the remote before making the worktree: `git -C C:/Users/jkane/Projects/billing-library push origin origin/main:refs/heads/next` (a push of a ref only, which leaves the main checkout's files and branch alone), then `git -C C:/Users/jkane/Projects/billing-library fetch origin` and base the worktree on `origin/next`. Copy C:/Users/jkane/Projects/billing-library/local.properties into the worktree before building. Run Gradle with `-p <worktree>` (C:/Users/jkane/Projects/billing-library/.claude/worktrees/<branch>/gradlew.bat or gradlew).
    d. Commit as the automation identity without changing any git config: `git -C <worktree> -c user.name=kanetik-automation -c user.email=kanetik-automation@users.noreply.github.com commit ...`.
-   e. Notify via the IFTTT connector as playbook section 11 describes. If IFTTT is unavailable, GitHub's own notifications are the fallback.
-   f. When done (PR or issue opened, or nothing to do), unlock and remove the worktree: `git -C C:/Users/jkane/Projects/billing-library worktree unlock <worktree>` then `git -C C:/Users/jkane/Projects/billing-library worktree remove <worktree>`. Leave the branch.
+   e. Once you have opened a bump PR or pushed to one, run `/pr-review-loop <PR_URL> repo <worktree>` and let it run until it ends, as playbook section 11 describes. Its commits use the identity in step d. Send no notification before it ends.
+   f. Then notify via the IFTTT connector as playbook section 11 describes, with the loop's outcome. If IFTTT is unavailable, GitHub's own notifications are the fallback.
+   g. When done (review loop ended, issue opened, or nothing to do), unlock and remove the worktree: `git -C C:/Users/jkane/Projects/billing-library worktree unlock <worktree>` then `git -C C:/Users/jkane/Projects/billing-library worktree remove <worktree>`. Leave the branch.
 
 Constraints, as the playbook spells out:
 - No push to main, no merge, no tag, no other dependency bumps.
@@ -599,7 +608,7 @@ To dry-run the playbook locally without waiting for the scheduled task:
    - Run against a fork / branch where the pin is older.
 2. Run the same steps the scheduled task does manually (shell commands above).
 3. Verify the agent opens the right PR against the right branch with the right body.
-4. Verify the IFTTT notification fires.
+4. Verify the review loop runs on the PR and the IFTTT notification fires after it ends.
 5. Close the PR; revert any local edits.
 
 Run this at least once after major edits to this playbook to make sure it still works end-to-end.
