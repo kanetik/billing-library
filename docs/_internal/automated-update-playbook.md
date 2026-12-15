@@ -124,7 +124,7 @@ A match is any open PR whose head branch starts with `bump/pbl-`. Identify the t
    - Run the review loop on the PR (section 11).
    - **No-changes-needed but base has moved:** if the audit shows the PR is already correct but its base branch has moved since the last commit, refresh the branch (rebase + re-run verification + `git push --force-with-lease`) so the PR's CI reflects the current base. Post a brief PR comment noting the rebase, then run the review loop (section 11). No IFTTT notification if the PR carries the notified marker (section 11); without it, notify as step 5 says.
 4. Do not overrule the maintainer. If the maintainer has commented endorsing a specific categorization, public-API decision, or migration choice, leave it alone — only fix mechanical gaps (missing CHANGELOG bullet, failing verification, missing release-notes enumeration).
-5. If the PR has no comment carrying the notified marker (section 11), an earlier run ended before it notified: run the review loop on the PR (section 11; it picks up where the last one stopped), then send the PR notification. Otherwise, if everything is already correct, exit silently. Do **not** re-notify.
+5. If the PR has no comment carrying the notified marker (section 11), an earlier run ended before it notified: run the review loop on the PR (section 11; it picks up where the last one stopped) unless this run already ran it in step 3, then send the PR notification. Otherwise, if everything is already correct, exit silently. Do **not** re-notify.
 
 **An open PR targets a stale version** (e.g., PR is for 8.5.0 but latest stable is now 8.5.1, or pinned was 8.3.0 and the old PR jumped to 8.4.0 while latest is now 8.5.0):
 
@@ -531,7 +531,7 @@ When this run has opened a bump PR or pushed commits to one (a new PR, a target-
 
 Only then send this run's notifications, the feature-proposal ones included, so the maintainer hears about an update once its PR has been through review. Add the loop's outcome to a PR or refresh message: ` - review loop: <outcome>`. An intervention issue (section 7) has no PR to review and notifies as soon as it is opened.
 
-After sending a PR or refresh notification, or logging that it failed (step 3 below), post a PR comment ending in the line `<!-- pbl-update-check: notified -->`. It is the only record that the maintainer heard about the PR: a run can end before its loop does (the app closed, the PC slept), and section 3 uses the marker to tell a PR whose notification never went out from one that did.
+After a PR or refresh notification is sent, post a PR comment ending in the line `<!-- pbl-update-check: notified -->`. Post none when it failed (step 3 below), so the next run retries it. It is the only record that the maintainer heard about the PR: a run can end before its loop does (the app closed, the PC slept), and section 3 uses the marker to tell a PR whose notification never went out from one that did.
 
 ### Setup (one-time)
 
