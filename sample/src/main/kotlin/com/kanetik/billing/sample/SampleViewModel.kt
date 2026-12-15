@@ -52,11 +52,11 @@ class SampleViewModel(application: Application) : AndroidViewModel(application) 
         purchasesUpdates = billing.observePurchaseUpdates(),
         storage = entitlementStorage,
         productKeySelector = { purchase ->
-            // For multi-entitlement apps, branch on `purchase.products` and
+            // For multi-entitlement apps, branch on `purchase.productsList` and
             // return the corresponding K. Return null for purchases that
             // don't grant any tracked entitlement (e.g. consumable currency
             // packs — those go through a wallet ledger, not this cache).
-            if (purchase.products.contains(TEST_PRODUCT_ID)) Unit else null
+            if (purchase.productsList.any { it.productId == TEST_PRODUCT_ID }) Unit else null
         },
         logger = BillingLogger.Android,
     ).also {
@@ -129,7 +129,7 @@ class SampleViewModel(application: Application) : AndroidViewModel(application) 
     private suspend fun handlePurchaseAndLog(purchase: Purchase): Boolean {
         return when (val outcome = billing.handlePurchase(purchase, consume = true)) {
             HandlePurchaseResult.Success -> {
-                appendLog("handlePurchase OK for ${purchase.products}")
+                appendLog("handlePurchase OK for ${purchase.productsList.map { it.productId }}")
                 true
             }
             HandlePurchaseResult.AlreadyAcknowledged -> {
@@ -140,7 +140,7 @@ class SampleViewModel(application: Application) : AndroidViewModel(application) 
                 // grant signal — entitlement-equivalent to Success — and
                 // log distinctly so telemetry can separate "we just acked"
                 // from "it was already done by a prior session / sweep".
-                appendLog("handlePurchase already-acked for ${purchase.products} (no PBL call made)")
+                appendLog("handlePurchase already-acked for ${purchase.productsList.map { it.productId }} (no PBL call made)")
                 true
             }
             HandlePurchaseResult.NotPurchased -> {

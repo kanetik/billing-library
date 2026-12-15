@@ -37,7 +37,7 @@ class AdRemovalViewModel(
         purchasesUpdates = billing.observePurchaseUpdates(),
         storage = storage,
         productKeySelector = { purchase ->
-            if (purchase.products.contains("ad_removal")) Unit else null
+            if (purchase.productsList.any { it.productId == "ad_removal" }) Unit else null
         },
     )
 
@@ -70,8 +70,8 @@ class ShopViewModel(
         storage = storage,
         productKeySelector = { purchase ->
             when {
-                "pro_toolkit"    in purchase.products -> GameEntitlement.PRO_TOOLKIT
-                "expansion_pack" in purchase.products -> GameEntitlement.EXPANSION_PACK
+                purchase.productsList.any { it.productId == "pro_toolkit" } -> GameEntitlement.PRO_TOOLKIT
+                purchase.productsList.any { it.productId == "expansion_pack" } -> GameEntitlement.EXPANSION_PACK
                 else -> null   // consumable currency packs bypass the cache; see the consumables guide
             }
         },

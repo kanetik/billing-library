@@ -36,8 +36,8 @@ class EntitlementCacheTest {
 
     private val keySelector: (Purchase) -> TestKey? = { purchase ->
         when {
-            productIdOne in purchase.products -> TestKey.ONE
-            productIdTwo in purchase.products -> TestKey.TWO
+            purchase.productsList.any { it.productId == productIdOne } -> TestKey.ONE
+            purchase.productsList.any { it.productId == productIdTwo } -> TestKey.TWO
             else -> null
         }
     }

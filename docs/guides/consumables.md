@@ -18,7 +18,7 @@ The library wrapper takes consumable purchases all the way through Play's acknow
 
 Apps that sell consumables maintain a wallet (a `Map<WalletId, Int>`, a single `Long` for one-currency apps, etc.) outside the cache. The wallet:
 
-- Increments on `HandlePurchaseResult.Success` from a consumable purchase, by `purchase.quantity * unitsPerSku[productId]`.
+- Increments on `HandlePurchaseResult.Success` from a consumable purchase, by `Purchase.Product.quantity` `* unitsPerSku[productId]`.
 - Decrements when gameplay spends units.
 - Persists to your own storage. The library has nothing to say about this — pick DataStore, Room, encrypted prefs, whatever fits.
 
@@ -71,12 +71,13 @@ class ShopViewModel(
         // Find the wallet SKU on this purchase. Returning early on a non-match
         // keeps the wallet branch separate from any EntitlementCache branch
         // your app also runs against the same stream.
-        val unitsPer = purchase.products
-            .firstNotNullOfOrNull { unitsPerSku[it] } ?: return
+        val product = purchase.productsList
+            .firstOrNull { it.productId in unitsPerSku } ?: return
+        val unitsPer = unitsPerSku.getValue(product.productId)
 
         when (val r = billing.handlePurchase(purchase, consume = true)) {
             HandlePurchaseResult.Success ->
-                wallet.grant(units = unitsPer * purchase.quantity)
+                wallet.grant(units = unitsPer * product.quantity)
             HandlePurchaseResult.AlreadyAcknowledged -> {
                 // Unreachable for consume = true. Consumables aren't acked
                 // (they're consumed); short-circuit only fires on the
@@ -101,7 +102,7 @@ class ShopViewModel(
 
 Three things to call out about this shape:
 
-- **`purchase.quantity` matters.** Read it on every grant. Defaults to `1` so single-unit code stays correct, but ignoring it on a multi-quantity purchase silently under-credits. See [Multi-quantity purchases](multi-quantity.md).
+- **`Purchase.Product.quantity` matters.** Read it on every grant. Defaults to `1` so single-unit code stays correct, but ignoring it on a multi-quantity purchase silently under-credits. See [Multi-quantity purchases](multi-quantity.md).
 - **Only grant on `Success`.** Crediting on `Failure` and "fixing it later" leaves you with phantom currency the user didn't really pay for; the library re-emits the unconsumed purchase as `OwnedPurchases.Recovered` (in-session at most three times in a row for the same purchase, then via the [Purchase recovery](purchase-recovery.md) sweep on the next connect), so a collector that hands `Recovered` purchases to `handlePurchase` retries transient failures.
 - **Idempotency.** Each successful `consumeAsync` produces one `Success`. Multiple `Recovered` snapshots can carry the same purchase token before Play marks it acknowledged, but the library's internal acked-token filter (see [Purchase recovery](purchase-recovery.md)) prevents re-delivery once the consume lands. If you want belt-and-suspenders, store the last-credited token in your wallet and skip duplicates explicitly.
 

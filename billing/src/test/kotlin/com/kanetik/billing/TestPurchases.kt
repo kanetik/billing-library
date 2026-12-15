@@ -22,5 +22,7 @@ internal fun fakePurchase(
     every { it.purchaseToken } returns purchaseToken
     every { it.purchaseState } returns purchaseState
     every { it.isAcknowledged } returns isAcknowledged
-    every { it.products } returns products
+    every { it.productsList } returns products.map { id ->
+        mockk<Purchase.Product>(relaxed = true).also { every { it.productId } returns id }
+    }
 }
