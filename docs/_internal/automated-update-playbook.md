@@ -1,6 +1,6 @@
 # Automated PBL update playbook
 
-This playbook is invoked by a **Claude.ai Routine** on a daily schedule. The Routine fires the prompt in section 12 below; that prompt reads this doc and acts on it.
+This playbook is invoked by a scheduled task on the Windows PC, weekly. The task fires the prompt in section 12 below; that prompt reads this doc and acts on it.
 
 **Audience:** the agent firing on the Routine, plus the human maintainer who reviews the PRs (and occasionally the issues) it opens.
 
@@ -52,7 +52,7 @@ A draft PR is **not** acceptable as a way to ship work with failing tests or a b
 
 ### Trigger
 
-The Claude.ai Routine fires the prompt in section 12 daily.
+The scheduled task fires the prompt in section 12 weekly.
 
 ### Steps
 
@@ -549,95 +549,43 @@ If IFTTT integration isn't available in the agent's runtime, GitHub's built-in P
 
 ---
 
-## 12. The Routine prompt
+## 12. The scheduled task prompt
 
-Paste this into the Claude.ai Routine that runs daily. The prompt is fully self-contained — a fresh agent with no prior context can execute it.
+The check runs on the Windows PC as a Claude desktop app scheduled task, `pbl-update-check`, Mondays at 18:00 local time. It moved off the Claude.ai cloud Routine because the cloud environment could not run the Gradle verification. The task's prompt is stored outside git, in `~/.claude/scheduled-tasks/pbl-update-check/SKILL.md`; this block is its source. To recreate the task, add a scheduled task in the Claude desktop app with this prompt.
 
 ```
-Daily PBL update check for github.com/kanetik/billing-library.
+PBL update check for github.com/kanetik/billing-library, run locally on the Windows PC.
 
-You are invoked by a Claude.ai Routine on a daily schedule. Your job is to
-keep the library's Play Billing Library pin in sync with Google's latest
-stable release, while protecting consumers from breaking changes.
+Your job is to keep the library's Play Billing Library pin in sync with Google's latest stable release, while protecting consumers from breaking changes.
+
+Environment: Windows PC. Use the Bash tool (Git Bash). Use absolute forward-slash paths (C:/Users/jkane/...), give every git command `-C <path>` and every gh command `--repo kanetik/billing-library`. Do not chain `cd` and do not use `$(...)` command substitution; split such steps into separate calls.
 
 1. Fetch PBL's latest stable version:
-   curl -fsSL https://dl.google.com/android/maven2/com/android/billingclient/billing-ktx/maven-metadata.xml \
-     | grep -oE '<version>[^<]+</version>' | sed -E 's|</?version>||g' \
-     | grep -vE '(alpha|beta|rc|dev|RC|preview|SNAPSHOT|M[0-9]+)' | tail -1
+   curl -fsSL https://dl.google.com/android/maven2/com/android/billingclient/billing-ktx/maven-metadata.xml | grep -oE '<version>[^<]+</version>' | sed -E 's|</?version>||g' | grep -vE '(alpha|beta|rc|dev|RC|preview|SNAPSHOT|M[0-9]+)' | tail -1
 
 2. Fetch the wrapper's current pin:
-   curl -fsSL https://raw.githubusercontent.com/kanetik/billing-library/main/gradle/libs.versions.toml \
-     | grep '^playBillingKtx' | grep -oE '"[^"]+"' | tr -d '"'
+   curl -fsSL https://raw.githubusercontent.com/kanetik/billing-library/main/gradle/libs.versions.toml | grep '^playBillingKtx' | grep -oE '"[^"]+"' | tr -d '"'
 
-3. If the two versions are equal: EXIT SILENTLY. No output, no log, no PR,
-   no issue, no notification. Done.
+3. If the two versions are equal: EXIT SILENTLY. No PR, no issue, no notification. Done.
 
-4. If the wrapper is behind: clone the repo, then read the playbook at
-   docs/_internal/automated-update-playbook.md and follow it end-to-end. The playbook
-   covers:
-   - **Checking for an already-open bump PR (section 3)** — if one exists,
-     either audit/improve it in place (same target version) or refresh it
-     to the new latest (stale target version). Never open a duplicate.
-     Use `git push --force-with-lease` after any rebase (not `--force`).
-   - **Reading BOTH the release notes AND the migration guide** for every
-     version in scope (section 4). Migration guide is at
-     https://developer.android.com/google/play/billing/migrate-<MAJOR>
-     and is required reading when a major boundary is crossed.
-   - Categorizing the release as safe vs risky
-   - **Net-new PBL features get a feature-proposal issue, NOT inclusion in
-     the bump PR (section 4).** Open one issue per feature, label it
-     `question`, @-mention @kanetik, and leave the design call to the
-     maintainer. Trivial overloads of already-wrapped methods are the
-     only exception — and that exception is Path B only, because any
-     new function in `com.kanetik.billing.*` is a public-API change.
-   - Branching (main vs next, creating next if needed)
-   - Editing libs.versions.toml + CHANGELOG.md
-   - Running :billing:test, :sample:assembleDebug, :billing:lint
-   - **Fixing failures rather than shipping a broken PR** (section 7)
-   - Re-categorizing if the fix requires public-API changes
-   - Opening a PR with templated title/body, OR opening a GitHub issue if
-     the fix can't be completed in 3 attempts
-   - Notifying the maintainer via IFTTT (section 11) — one ping per PR
-     (new, or target-version refresh; audit fixes and rebase-only
-     refreshes don't re-ping), one per feature-proposal issue, one
-     per intervention issue
-   - When to open as draft (ambiguity only — never as a workaround for
-     failing tests)
+4. If the wrapper is behind:
+   a. Use the Read tool on C:/Users/jkane/Projects/billing-library/CLAUDE.md and then C:/Users/jkane/Projects/billing-library/AGENTS.md (a guard refuses work in the repo until both are read).
+   b. `git -C C:/Users/jkane/Projects/billing-library fetch origin`, then read the playbook from origin/main: `git -C C:/Users/jkane/Projects/billing-library show origin/main:docs/_internal/automated-update-playbook.md`. Follow it end-to-end (existing-PR check in section 3, release notes AND migration guide in section 4, Path A/B, verification, failure handling, CHANGELOG, IFTTT notification in section 11). Section 12 of the playbook is the cloud-era prompt; where it says to clone the repo, do step c instead.
+   c. Never edit the main checkout. Make a locked worktree for the branch the playbook picks:
+      git -C C:/Users/jkane/Projects/billing-library worktree add --lock --reason "pbl-update-check" C:/Users/jkane/Projects/billing-library/.claude/worktrees/<branch> -b <branch> <base, e.g. origin/main or origin/next>
+      (for an existing bump PR, check out its branch into the worktree instead of -b). Copy C:/Users/jkane/Projects/billing-library/local.properties into the worktree before building. Run Gradle with `-p <worktree>` (C:/Users/jkane/Projects/billing-library/.claude/worktrees/<branch>/gradlew.bat or gradlew).
+   d. Commit as the automation identity without changing any git config: `git -C <worktree> -c user.name=kanetik-automation -c user.email=kanetik-automation@users.noreply.github.com commit ...`.
+   e. Notify via the IFTTT connector as playbook section 11 describes. If IFTTT is unavailable, GitHub's own notifications are the fallback.
+   f. When done (PR or issue opened, or nothing to do), unlock and remove the worktree: `git -C C:/Users/jkane/Projects/billing-library worktree unlock <worktree>` then `git -C C:/Users/jkane/Projects/billing-library worktree remove <worktree>`. Leave the branch.
 
-Constraints — the playbook spells these out, but to be explicit:
-- No push to main, no merge, no tag, no other dep bumps.
-- No duplicate bump PRs. If a `bump/pbl-*` PR is already open, follow
-  section 3: audit it (same target version) or refresh the existing
-  branch to the new latest (stale target version). Never open a second
-  PR for the same bump. Single documented exception (section 3 / §10):
-  when a stale-target refresh's new scope flips categorization Path A
-  → Path B, open a fresh PR on `next` and leave the old Path A PR
-  open with a one-time, idempotent `Superseded by #<NEW_PR>` comment
-  for the maintainer to close.
-- No auto-including net-new PBL features in the bump PR. Open a
-  `[feat proposal]` GitHub issue per feature, labeled `question`,
-  @-mention @kanetik, and let the maintainer decide whether/how to
-  expose it. Only exception (Path B only): trivial overloads of
-  methods the wrapper already wraps. On Path A the exception does
-  not apply — flip to Path B or open an issue.
-- No PR (draft or otherwise) with a failing build or failing tests.
-  Fix the underlying issue. After 3 fix attempts that don't work, open
-  a GitHub issue instead and notify via IFTTT.
-- Public API changes are allowed on `next` (Path B) but never on `main`
-  (Path A). If a Path A fix turns out to need public-API changes, the
-  categorization flips and the work moves to `next`.
-- When fixing test failures, default assumption is the wrapper code is
-  wrong, not the test. Investigation order: PBL behavior change ->
-  wrapper internal code -> test.
-
-Auth: gh CLI authenticated to kanetik/billing-library with PR-create and
-issue-create permission.
-Repo identity: configure git user.name + user.email to a bot/automation
-identity (e.g., "kanetik-automation" / a no-reply email) so the commit
-author is distinguishable from human commits.
-IFTTT: section 11 of the playbook describes the applet-name lookup
-mechanism. If the applet doesn't exist or IFTTT fails, fall back to
-GitHub's built-in email notification (which fires automatically).
+Constraints, as the playbook spells out:
+- No push to main, no merge, no tag, no other dependency bumps.
+- No duplicate bump PRs; follow playbook section 3 (the only exception is the Path A -> Path B supersession it documents).
+- Net-new PBL features get a `[feat proposal]` issue labelled `question` that @-mentions @kanetik, not inclusion in the bump PR (trivial overloads of already-wrapped methods are allowed on Path B only).
+- No PR, draft or otherwise, with a failing build or failing tests. Fix the cause; after 3 failed fix attempts open a GitHub issue instead and notify.
+- Public API changes are allowed on `next` (Path B), never on `main` (Path A). If a Path A fix needs one, re-categorize to Path B.
+- When fixing test failures, assume the wrapper is wrong before the test. Order: PBL behaviour change -> wrapper internals -> test.
+- This repo is public: never write a key, secret, key id or account id into it.
 ```
 
 ---
@@ -660,6 +608,6 @@ Run this at least once after major edits to this playbook to make sure it still 
 
 ## 14. Maintenance of the playbook itself
 
-If you change this playbook (rules, templates, branch strategy, IFTTT setup, terminology), update **both** the rules sections AND the Routine prompt block in section 12. The Routine prompt is the entry point; if it diverges from the rules, the agent's behavior diverges.
+If you change this playbook (rules, templates, branch strategy, IFTTT setup, terminology), update **both** the rules sections AND the prompt block in section 12, then copy that block into the scheduled task. The prompt is the entry point; if it diverges from the rules, the agent's behavior diverges.
 
 When in doubt: the agent always defers to the maintainer. Open a draft PR with the rationale (for ambiguity) or an issue (for failures it can't fix), and let the human decide.
