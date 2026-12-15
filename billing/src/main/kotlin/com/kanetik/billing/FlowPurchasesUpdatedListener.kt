@@ -35,7 +35,7 @@ internal class FlowPurchasesUpdatedListener(
                 // Only non-sensitive identifiers here — the full PurchaseEvent
                 // contains purchaseToken and signature, which must not leak
                 // to logcat or Crashlytics.
-                val productIds = safePurchases.flatMap { it.products }.distinct()
+                val productIds = safePurchases.flatMap { p -> p.productsList.map { it.productId } }.distinct()
                 val context = "responseCode=${result.responseCode} " +
                     "purchaseCount=${safePurchases.size} " +
                     "productIds=$productIds"

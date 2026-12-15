@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **(beta)** Bumped Play Billing Library `9.1.0` → `9.2.1` ([release notes](https://developer.android.com/google/play/billing/release-notes)).
+  9.2 adds cross-sell, subscription plan-transition and in-app subscription-management APIs, item-level
+  `Purchase.Product` details, and a 5:1 Billing Choice image layout; none are exposed by the wrapper.
+  It deprecates `Purchase.getProducts()`, `getQuantity()` and `isAutoRenewing()`; the wrapper's internal
+  logging now reads product ids from `Purchase.getProductsList()`, and the KDoc and sample examples that
+  read `purchase.products` or `purchase.quantity` use `productsList` and `Purchase.Product.quantity` instead.
+
+### Risky items flagged for follow-up
+
+- `Purchase.getProducts()` / `getQuantity()` / `isAutoRenewing()` are deprecated upstream. The wrapper's
+  public API is unchanged, but consumers reading `purchase.products` or `purchase.quantity` get deprecation
+  warnings and should move to `purchase.productsList`.
+
 ## [0.1.6] - 2026-09-27
 
 ### Breaking
