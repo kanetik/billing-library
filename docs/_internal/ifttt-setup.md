@@ -67,8 +67,8 @@ If the test notification arrives within ~30 seconds, you're set.
 
 ### 4. Confirm the playbook can find the applet
 
-The agent's lookup uses `mcp__claude_ai_IFTTT__my_applets` and matches the applet name `Kanetik PBL Update Notification` exactly. After saving the applet:
-- If you rename it, update the playbook's section 10 AND the scheduled task's prompt (section 12) to match.
+The agent's lookup uses the IFTTT connector's `my_applets` tool and matches the applet name `Kanetik PBL Update Notification` exactly. After saving the applet:
+- If you rename it, update the playbook's section 11 (the setup summary and the lookup step) to match.
 - If you create multiple notification applets, the playbook only fires the one with this exact name.
 
 ---
@@ -102,7 +102,7 @@ If you change the action, the trigger and applet name stay the same — the play
 
 If `Kanetik PBL Update Notification` doesn't fit your naming convention:
 1. Rename the applet in IFTTT.
-2. Edit `docs/_internal/automated-update-playbook.md` section 10 and section 12 (the scheduled task's prompt) to match, then copy the prompt into the task.
+2. Edit `docs/_internal/automated-update-playbook.md` section 11 (the setup summary and the lookup step) to match.
 3. Update both places — the rule and the prompt — to keep them in sync.
 
 ---
@@ -112,7 +112,7 @@ If `Kanetik PBL Update Notification` doesn't fit your naming convention:
 To temporarily silence notifications without breaking the playbook:
 - IFTTT → My Applets → `Kanetik PBL Update Notification` → toggle **Connect / Disconnect**.
 
-The playbook's `mcp__claude_ai_IFTTT__my_applets` lookup still finds the applet (it's just disconnected, not deleted). The agent's `run_action` call no-ops; the playbook logs the failure as a comment on the PR/issue and proceeds. The PR/issue itself is unaffected.
+The playbook's `my_applets` lookup still finds the applet (it's just disconnected, not deleted). The agent's `run_action` call no-ops; the playbook logs the failure as a comment on the PR/issue and proceeds. The PR/issue itself is unaffected.
 
 To delete the applet entirely, the lookup-by-name returns nothing and the agent falls back to GitHub email.
 
