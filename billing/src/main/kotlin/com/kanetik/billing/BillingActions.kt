@@ -241,8 +241,8 @@ public interface BillingActions {
      *
      * This method handles the *acknowledgement* side correctly for any quantity
      * — Play's consume API consumes the entire purchase regardless of unit count.
-     * But your *entitlement-grant* code must read [Purchase.getQuantity] and
-     * grant `quantity` units, not 1. The field defaults to 1 (so single-unit
+     * But your *entitlement-grant* code must read each
+     * `Purchase.getProductsList()` entry's `quantity` and grant that many units, not 1. The field defaults to 1 (so single-unit
      * code keeps working), and Play supports multi-quantity for consumables
      * configured in the Play Console. Ignoring the field on a multi-quantity
      * purchase silently under-grants.

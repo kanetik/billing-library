@@ -157,7 +157,7 @@ public sealed interface PurchaseEvent
  * For each `PURCHASED`-state purchase: hand it to
  * [com.kanetik.billing.BillingActions.handlePurchase] (with `consume = true`
  * for consumables, `false` otherwise) to satisfy Play's acknowledgement
- * requirement. Read [Purchase.getQuantity] when granting consumable
+ * requirement. Read each `Purchase.getProductsList()` entry's `quantity` when granting consumable
  * entitlement (defaults to 1; multi-quantity purchases under-grant if
  * ignored).
  */
