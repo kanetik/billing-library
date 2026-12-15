@@ -20,7 +20,7 @@ billing.observePurchaseUpdates()
     .collect { event ->
         event.purchases.forEach { purchase ->
             if (!verifier.isSignatureValid(purchase)) {
-                logger.e(TAG, "Signature mismatch for ${purchase.products}")
+                logger.e(TAG, "Signature mismatch for ${purchase.productsList.map { it.productId }}")
                 // Don't grant entitlement; consider reporting to your backend.
                 return@forEach
             }
@@ -33,7 +33,7 @@ billing.observePurchaseUpdates()
                 HandlePurchaseResult.NotPurchased -> {} // pending — wait for terminal state
                 HandlePurchaseResult.NotOwned -> {
                     // Play says this purchase isn't owned — defer to grace/revoke logic.
-                    logger.w(TAG, "handlePurchase NotOwned for ${purchase.products}")
+                    logger.w(TAG, "handlePurchase NotOwned for ${purchase.productsList.map { it.productId }}")
                 }
                 is HandlePurchaseResult.Failure -> {
                     // Don't grant — the purchase comes back as

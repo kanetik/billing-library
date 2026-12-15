@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   9.2 adds cross-sell, subscription plan-transition and in-app subscription-management APIs, item-level
   `Purchase.Product` details, and a 5:1 Billing Choice image layout; none are exposed by the wrapper.
   It deprecates `Purchase.getProducts()`, `getQuantity()` and `isAutoRenewing()`; the wrapper's internal
-  logging now reads product ids from `Purchase.getProductsList()`, and the KDoc and sample examples that
+  logging now reads product ids from `Purchase.getProductsList()`, and the KDoc, guides and sample examples that
   read `purchase.products` or `purchase.quantity` use `productsList` and `Purchase.Product.quantity` instead.
 
 ### Risky items flagged for follow-up
