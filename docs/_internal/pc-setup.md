@@ -14,7 +14,7 @@ a value, a key id or an account id.
 | `~/.m2/repository/com/kanetik/billing/` | The local build Wakey and App Revenue Tracker resolve through `mavenLocal()`, plus `publish-local.log` | rebuildable |
 | `~/.gradle/gradle.properties` | The Central Portal token and signing settings for a local `publishToMavenCentral` | this PC only |
 | `~/.gnupg/` and `~/.gnupg/secring.gpg` | The signing key, and the legacy-format export of it that `signing.secretKeyRingFile` points at | this PC only, back it up |
-| Claude desktop app scheduled task `pbl-update-check` | The weekly PBL update check: opens a bump PR when the pin is behind (`automated-update-playbook.md`). Runs only while the app is open; uses the app's IFTTT connector and the PC's `gh` sign-in | `~/.claude/scheduled-tasks/`, recreated from the playbook's section 12 |
+| Claude desktop app scheduled task `pbl-update-check` | The weekly PBL update check: opens a bump PR when the pin is behind and runs the review loop on it before notifying (`automated-update-playbook.md`). Runs only while the app is open; uses the app's IFTTT connector and the PC's `gh` sign-in | `~/.claude/scheduled-tasks/`, recreated from the playbook's section 12 |
 | Actions secrets `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `SIGNING_KEY`, `SIGNING_PASSWORD` | What `publish.yml` signs and uploads with | GitHub, cannot be read back |
 
 ## Rebuild, in order
