@@ -528,7 +528,7 @@ After opening any PR or issue, the agent notifies the maintainer's Android devic
 See [`ifttt-setup.md`](ifttt-setup.md) for the full step-by-step (applet creation, Webhooks trigger event name, Notifications action, phone-side test). At a glance:
 
 - **Applet name:** `Kanetik PBL Update Notification` (case-sensitive — the playbook looks up by this exact name)
-- **Trigger:** Webhooks → "Receive a web request with a JSON payload" → event name `kanetik_pbl_update`
+- **Trigger:** Webhooks → "Receive a web request" (the plain trigger, not the JSON-payload one, which has no `Value1`) → event name `kanetik_pbl_update`
 - **Action:** Notifications → "Send a notification from the IFTTT app" → message `{{Value1}}`
 
 The applet accepts a single text parameter via `{{Value1}}` — the playbook hands it the PR/issue URL plus a one-line categorization summary.
