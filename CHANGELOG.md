@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.7-beta1] - 2026-12-15
+
 ### Changed
 
 - **(beta)** Bumped Play Billing Library `9.1.0` → `9.2.1` ([release notes](https://developer.android.com/google/play/billing/release-notes)).
