@@ -7,11 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.1.7-beta1] - 2026-12-15
+## [0.1.7] - Unreleased
+
+First published as `0.1.7-beta1` on 2026-12-15; this release is that beta unchanged.
+
+### Upgrading
+
+- Bump the version. No wrapper API changed. Reads of `purchase.products` (and `quantity`, `isAutoRenewing`)
+  now warn as deprecated; move them to `purchase.productsList` as described under "Risky items" below.
+  If your app declares `billing-ktx` itself, remove it or raise it to `9.2.1`
+  (see [Installation](docs/installation.md#requirements)).
 
 ### Changed
 
-- **(beta)** Bumped Play Billing Library `9.1.0` → `9.2.1` ([release notes](https://developer.android.com/google/play/billing/release-notes)).
+- Bumped Play Billing Library `9.1.0` → `9.2.1` ([release notes](https://developer.android.com/google/play/billing/release-notes)).
   9.2 adds cross-sell, subscription plan-transition and in-app subscription-management APIs and a 5:1
   Billing Choice image layout; the wrapper has no dedicated API for any of them. It also adds item-level
   `Purchase.Product` details, which already reach consumers through `Purchase.getProductsList()` because
