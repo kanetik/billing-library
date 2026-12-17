@@ -1536,7 +1536,8 @@
 </code></pre></div>
 <h2 id="requirements">Requirements<a class="headerlink" href="#requirements" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong><code>minSdk = 23</code></strong> — PBL 8.1's floor (unchanged through PBL 9). The library pins Play Billing Library to 9.0.0.</li>
+<li><strong><code>minSdk = 23</code></strong> — PBL 8.1's floor (unchanged through PBL 9).</li>
+<li><strong>Play Billing Library comes with it.</strong> The library exposes <code>com.android.billingclient:billing-ktx</code> as an <code>api</code> dependency, so you don't declare it yourself; each release's PBL version is in the <a href="https://github.com/kanetik/billing-library/blob/main/CHANGELOG.md">changelog</a>. If your app declares <code>billing-ktx</code> too, Gradle resolves the higher of the two versions: one older than the library's is overridden, and one newer runs the library against a PBL it was not released with. Removing your own declaration keeps them in step.</li>
 <li><strong>JVM target 11</strong> — produced AAR targets JDK 11 bytecode. Your app can build with any newer JDK (the Gradle daemon needs JDK 17+ for Gradle 9.x compatibility, but that's a build-time concern, not a target).</li>
 <li><strong>AndroidX</strong> — required. The library uses <code>androidx.lifecycle.*</code>, and PBL 9's blocked-Play-Store handling needs <code>androidx.core</code> ≥ 1.9 (already brought in transitively at <code>1.19.1</code>, so consumer apps typically don't need to add this explicitly).</li>
 </ul>
