@@ -44,7 +44,7 @@ import com.android.billingclient.api.ProductDetails
  * )
  * ```
  *
- * ## Multi-quantity (Play Console + `purchase.quantity`)
+ * ## Multi-quantity (Play Console + `Purchase.Product.quantity`)
  *
  * Multi-quantity applies to **consumables** — a multi-quantity purchase
  * isn't a multi-grant entitlement, it's N units credited to a wallet/ledger.
@@ -52,7 +52,7 @@ import com.android.billingclient.api.ProductDetails
  * and rendered by Play's own purchase dialog — there's no
  * `setPurchaseQuantity` knob on the PBL 9 client. The dialog lets the user
  * pick the unit count; the resulting [com.android.billingclient.api.Purchase]
- * carries `purchase.quantity` (defaults to 1). Your **wallet/ledger credit
+ * carries `Purchase.Product.quantity` on each `purchase.productsList` entry (defaults to 1). Your **wallet/ledger credit
  * code** must read that field and credit `quantity` units, not 1. The
  * library handles acknowledgement correctly for any quantity (Play's
  * consume API consumes the whole purchase regardless), so only your

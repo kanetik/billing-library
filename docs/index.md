@@ -22,7 +22,7 @@ If you haven't shipped a Play Billing integration before, these are the guides t
 - [Lifecycle integration](guides/lifecycle.md) — `BillingConnectionLifecycleManager` against an Activity, Fragment, or `ProcessLifecycleOwner`.
 - [Logging](guides/logging.md) — Noop/Android default + Crashlytics adapter sketch.
 - [Dependency injection](guides/dependency-injection.md) — Hilt and Koin module shapes.
-- [Multi-quantity purchases](guides/multi-quantity.md) — granting `purchase.quantity` for consumables.
+- [Multi-quantity purchases](guides/multi-quantity.md) — granting `Purchase.Product.quantity` for consumables.
 - [Multi-offer products](guides/multi-offer-products.md) — picking an offer for multi-offer one-time products.
 - [Product-details caching](guides/product-details-caching.md) — the recommended consumer-side `StateFlow` pattern.
 - [In-app messaging](guides/in-app-messaging.md) — surfacing Play Billing's transactional messaging UI.

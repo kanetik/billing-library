@@ -123,7 +123,7 @@ import kotlinx.coroutines.sync.withLock
  *     private val cache = EntitlementCache(
  *         purchasesUpdates = billing.observePurchaseUpdates(),
  *         storage = storage,
- *         productKeySelector = { p -> if (p.products.contains("ad_removal")) Unit else null },
+ *         productKeySelector = { p -> if (p.productsList.any { it.productId == "ad_removal" }) Unit else null },
  *     )
  *     init { viewModelScope.launch { cache.start(viewModelScope) } }
  *     val adsRemoved: StateFlow<Boolean> = cache.stateFor(Unit)
@@ -145,8 +145,8 @@ import kotlinx.coroutines.sync.withLock
  *         storage = storage,
  *         productKeySelector = { p ->
  *             when {
- *                 "pro_toolkit" in p.products -> GameEntitlement.PRO_TOOLKIT
- *                 "expansion_pack" in p.products -> GameEntitlement.EXPANSION_PACK
+ *                 p.productsList.any { it.productId == "pro_toolkit" } -> GameEntitlement.PRO_TOOLKIT
+ *                 p.productsList.any { it.productId == "expansion_pack" } -> GameEntitlement.EXPANSION_PACK
  *                 else -> null   // consumables (currency packs) bypass the cache
  *             }
  *         },
@@ -199,8 +199,8 @@ import kotlinx.coroutines.sync.withLock
  * @param productKeySelector Maps each [Purchase] to the entitlement key it
  *   grants, or `null` if the purchase doesn't grant any tracked entitlement.
  *   Typical shapes:
- *   `{ p -> if ("pro_toolkit" in p.products) Unit else null }` for a single
- *   non-consumable unlock; `{ p -> p.products.firstOrNull()?.takeIf { it in tracked } }`
+ *   `{ p -> if (p.productsList.any { it.productId == "pro_toolkit" }) Unit else null }` for a single
+ *   non-consumable unlock; `{ p -> p.productsList.firstOrNull()?.productId?.takeIf { it in tracked } }`
  *   for a `K = String` map keyed by product ID; a `when` over known SKUs for
  *   an `enum` or sealed-class key. Consumables and any other products you
  *   don't want the cache to track return `null`.

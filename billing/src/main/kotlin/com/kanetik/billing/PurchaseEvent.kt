@@ -78,7 +78,7 @@ import com.kanetik.billing.exception.BillingException
  *
  * ## Granting entitlement (multi-quantity)
  *
- * For consumables, always grant `purchase.quantity` units, not 1. Play supports
+ * For consumables, always grant each `purchase.productsList` entry's `quantity` units, not 1. Play supports
  * multi-quantity purchases (the Play Console flag must be enabled, and you can cap
  * via `BillingFlowParams`). The field defaults to 1 so single-unit code keeps
  * working — but ignoring it on a multi-quantity purchase silently under-grants.
@@ -157,7 +157,7 @@ public sealed interface PurchaseEvent
  * For each `PURCHASED`-state purchase: hand it to
  * [com.kanetik.billing.BillingActions.handlePurchase] (with `consume = true`
  * for consumables, `false` otherwise) to satisfy Play's acknowledgement
- * requirement. Read [Purchase.getQuantity] when granting consumable
+ * requirement. Read each `Purchase.getProductsList()` entry's `quantity` when granting consumable
  * entitlement (defaults to 1; multi-quantity purchases under-grant if
  * ignored).
  */
@@ -181,7 +181,7 @@ public sealed class OwnedPurchases : PurchaseEvent {
      * [com.kanetik.billing.BillingActions.handlePurchase] (with
      * `consume = true` for consumables, `false` otherwise) to satisfy
      * Play's acknowledgement requirement. For consumables, read
-     * `purchase.quantity` when granting entitlement — see the
+     * each `purchase.productsList` entry's `quantity` when granting entitlement — see the
      * [PurchaseEvent] multi-quantity note.
      */
     public data class Live(override val purchases: List<Purchase>) : OwnedPurchases()
