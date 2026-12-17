@@ -1,6 +1,6 @@
-# IFTTT setup for the automated update Routine
+# IFTTT setup for the automated update check
 
-One-time configuration for the Android-device notification step in the [automated update playbook](automated-update-playbook.md). The playbook's daily Routine fires this applet whenever it opens a PR or an issue.
+One-time configuration for the Android-device notification step in the [automated update playbook](automated-update-playbook.md). The weekly scheduled task that runs the playbook fires this applet whenever it opens a PR or an issue.
 
 If you skip this section, the playbook still works — GitHub's built-in PR/issue email becomes the notification path. The IFTTT layer is a convenience, not a dependency.
 
@@ -8,15 +8,15 @@ If you skip this section, the playbook still works — GitHub's built-in PR/issu
 
 ## What you'll end up with
 
-A push notification on your Android phone (via the IFTTT app) every time the Routine has work that needs your attention. The notification message contains the PR or issue URL plus a one-line summary of what's needed.
+A push notification on your Android phone (via the IFTTT app) every time the scheduled task has work that needs your attention. The notification message contains the PR or issue URL plus a one-line summary of what's needed.
 
 ---
 
 ## Prerequisites
 
-- An IFTTT account ([ifttt.com](https://ifttt.com)) — the free tier is sufficient for low-volume Routine notifications.
+- An IFTTT account ([ifttt.com](https://ifttt.com)) — the free tier is sufficient for low-volume notifications.
 - The **IFTTT app** installed on the Android device you want to receive notifications on, signed in with the same account. The IFTTT "Notifications" service delivers via this app — no SMS provider needed.
-- The Claude.ai IFTTT integration enabled on your Claude account so the Routine agent can trigger the applet.
+- The IFTTT connector enabled in the Claude desktop app on the PC, so the scheduled task can trigger the applet.
 
 ---
 
@@ -32,7 +32,7 @@ A push notification on your Android phone (via the IFTTT app) every time the Rou
 
    The two Webhooks triggers expose different ingredients. The plain "Receive a web request" trigger exposes `Value1`, `Value2`, `Value3` — which is what the action below uses. The JSON-payload variant exposes a single `JsonPayload` ingredient (the whole body as raw JSON) and would require a different message template. We're using the simpler one.
 
-   The `kanetik_pbl_update` event name is the unique key the Claude.ai IFTTT integration matches against.
+   The `kanetik_pbl_update` event name is the unique key the IFTTT connector matches against.
 
 3. **Then That** (action) — click **Add**. Search for and choose **Notifications** (the IFTTT-built-in "Notifications" service). Pick the action **Send a notification from the IFTTT app**.
    - **Message:** `{{Value1}}`
@@ -67,8 +67,8 @@ If the test notification arrives within ~30 seconds, you're set.
 
 ### 4. Confirm the playbook can find the applet
 
-The agent's lookup uses `mcp__claude_ai_IFTTT__my_applets` and matches the applet name `Kanetik PBL Update Notification` exactly. After saving the applet:
-- If you rename it, update the playbook's section 10 AND the Routine prompt's section 11 to match.
+The agent's lookup uses the IFTTT connector's `my_applets` tool and matches the applet name `Kanetik PBL Update Notification` exactly. After saving the applet:
+- If you rename it, update the playbook's section 11 (the setup summary and the lookup step) to match.
 - If you create multiple notification applets, the playbook only fires the one with this exact name.
 
 ---
@@ -102,8 +102,7 @@ If you change the action, the trigger and applet name stay the same — the play
 
 If `Kanetik PBL Update Notification` doesn't fit your naming convention:
 1. Rename the applet in IFTTT.
-2. Edit `docs/_internal/automated-update-playbook.md` section 10 and section 11 (the Routine prompt) to match.
-3. Update both places — the rule and the prompt — to keep them in sync.
+2. Edit `docs/_internal/automated-update-playbook.md` section 11 (the setup summary and the lookup step) to match.
 
 ---
 
@@ -112,7 +111,7 @@ If `Kanetik PBL Update Notification` doesn't fit your naming convention:
 To temporarily silence notifications without breaking the playbook:
 - IFTTT → My Applets → `Kanetik PBL Update Notification` → toggle **Connect / Disconnect**.
 
-The playbook's `mcp__claude_ai_IFTTT__my_applets` lookup still finds the applet (it's just disconnected, not deleted). The agent's `run_action` call no-ops; the playbook logs the failure as a comment on the PR/issue and proceeds. The PR/issue itself is unaffected.
+The playbook's `my_applets` lookup still finds the applet (it's just disconnected, not deleted). The agent's `run_action` call no-ops; the playbook logs the failure as a comment on the PR/issue and proceeds. The PR/issue itself is unaffected.
 
 To delete the applet entirely, the lookup-by-name returns nothing and the agent falls back to GitHub email.
 
@@ -123,8 +122,8 @@ To delete the applet entirely, the lookup-by-name returns nothing and the agent 
 | Symptom | Cause / fix |
 |---|---|
 | Test notification doesn't arrive on phone | IFTTT app isn't installed or notifications are blocked at the Android OS level. Check Settings → Apps → IFTTT → Notifications. |
-| Test arrives but Routine notifications don't | The Routine agent isn't finding the applet by name. Verify the exact applet name (case-sensitive) and that it's connected. |
-| Multiple notifications for one PR | Either the Routine ran more than once (check the Routine's run history) or the playbook's notify step is being called multiple times. The playbook calls notify exactly once per PR/issue creation; if you see duplicates, the Routine schedule may be too aggressive. |
+| Test arrives but the task's notifications don't | The scheduled task isn't finding the applet by name. Verify the exact applet name (case-sensitive) and that it's connected. |
+| Multiple notifications for one PR | Either the task ran more than once (check `pbl-update-check`'s runs in the desktop app's Scheduled list) or the playbook's notify step is being called multiple times. The playbook calls notify exactly once per PR/issue creation; if you see duplicates, the task's schedule may be too aggressive. |
 | Notification text is `Value1` literal | The action template wasn't set to `{{Value1}}` — fix the applet's notification-message field. |
 | `Unrecognized ingredient {{Value1}}` in the action editor | You picked the **Receive a web request with a JSON payload** trigger instead of the plain **Receive a web request** trigger. The JSON variant doesn't expose `Value1` — only `JsonPayload`. Replace the trigger with the plain one (same event name) and `{{Value1}}` will resolve. |
-| `mcp__claude_ai_IFTTT__my_applets` returns empty | The Claude.ai IFTTT integration isn't connected on the Routine's account. Re-authenticate the integration. |
+| The IFTTT `my_applets` tool returns empty, or is missing | The IFTTT connector isn't connected in the Claude desktop app on the PC. Reconnect it. |
