@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.1.7] - Unreleased
+## [0.1.7] - 2026-12-17
 
 First published as `0.1.7-beta1` on 2026-12-15; this release is that beta unchanged.
 
